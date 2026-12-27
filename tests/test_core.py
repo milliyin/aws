@@ -64,5 +64,6 @@ class CoreTests(unittest.TestCase):
    package(target)
    with zipfile.ZipFile(target) as archive:
     names=archive.namelist();self.assertIn("AWS-Lab-Kit/README.md",names);self.assertFalse(any("__pycache__" in x or x.endswith(".zip") for x in names))
+    self.assertTrue(all(name.startswith("AWS-Lab-Kit/") for name in names))
   finally: target.unlink(missing_ok=True)
 if __name__=="__main__":unittest.main()
