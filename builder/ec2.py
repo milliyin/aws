@@ -127,7 +127,7 @@ systemctl start labapp.service
 
 def cfn(cfg):
     key=next(f["key"] for f in cfg["fields"] if f.get("identifier"))
-    ud="\n".join("        "+line for line in user_data().splitlines())
+    ud="\n".join("          "+line for line in user_data().splitlines())
     return f'''AWSTemplateFormatVersion: '2010-09-09'
 Description: Persistent EC2 Express lab for {cfg['name']}
 Parameters:

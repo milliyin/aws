@@ -41,6 +41,8 @@ class CoreTests(unittest.TestCase):
   self.assertIn("DynamoDBDocumentClient",app);self.assertIn("ScanCommand",app);self.assertIn('app.use(cors())',app);self.assertNotIn("new Map",app)
   for text in ("AWS::EC2::VPC","AWS::EC2::Subnet","AWS::EC2::InternetGateway","AWS::EC2::EIP","AWS::IAM::InstanceProfile","AWS::DynamoDB::Table","DeletionProtectionEnabled: true","AWS::S3::Bucket","WebsiteConfiguration","s3:GetObject","dynamodb:Scan","current.zip","labapp-update.service","Requires=labapp-update.service","node --check app.js","ln -sfn","useradd --system","User=labapp","chown -R labapp:labapp","Update failed; keeping the previous validated release","trap fallback ERR"):
    self.assertIn(text,infra)
+  lines=infra.splitlines();start=lines.index("        Fn::Base64: !Sub |")+1;end=next(i for i in range(start,len(lines)) if lines[i].startswith("  ElasticIp:"))
+  self.assertTrue(all(not line.strip() or line.startswith("          ") for line in lines[start:end]))
   self.assertNotIn("s3:ListBucket",infra);self.assertNotIn("dynamodb:*",infra);self.assertNotIn("ec2:*",infra);self.assertNotIn("AWS_ACCESS_KEY",infra)
  def test_express_requires_persistent_workflow(self):
   c=json.loads((ROOT/"presets"/"todo-express.json").read_text());c["database"]="memory"
