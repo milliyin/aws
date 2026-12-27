@@ -74,7 +74,7 @@ mv "$WORK/release" "$RELEASE"
 chown -R labapp:labapp "$RELEASE"
 ln -sfn "$RELEASE" "$ROOT/current.new"
 mv -Tf "$ROOT/current.new" "$ROOT/current"
-find "$ROOT/releases" -mindepth 1 -maxdepth 1 -type d ! -samefile "$RELEASE" -mtime +7 -exec rm -rf -- {} +
+find "$ROOT/releases" -mindepth 1 -maxdepth 1 -type d ! -samefile "$RELEASE" -exec rm -rf -- {} +
 '''
 
 
@@ -84,7 +84,8 @@ def user_data():
 set -euxo pipefail
 dnf install -y nodejs npm unzip awscli
 useradd --system --home-dir /opt/labapp --shell /sbin/nologin labapp
-install -d -m 0750 /opt/labapp/releases
+install -d -m 0750 -o root -g labapp /opt/labapp
+install -d -m 0750 -o root -g labapp /opt/labapp/releases
 cat >/usr/local/sbin/labapp-update <<'UPDATER'
 {updater}UPDATER
 chmod 0750 /usr/local/sbin/labapp-update
@@ -95,6 +96,7 @@ After=network-online.target
 Wants=network-online.target
 [Service]
 Type=oneshot
+RemainAfterExit=yes
 Environment=ARTIFACT_BUCKET=${{ArtifactBucket}}
 Environment=ARTIFACT_PREFIX=${{ArtifactPrefix}}
 Environment=AWS_REGION=${{AWS::Region}}
