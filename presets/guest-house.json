@@ -1,0 +1,60 @@
+{
+    "name":  "guest-house",
+    "prefix":  "guesthouse",
+    "title":  "University Guest House",
+    "region":  "us-east-1",
+    "backend":  "lambda",
+    "database":  "dynamodb",
+    "api":  "rest",
+    "host":  "s3",
+    "resource":  "bookings",
+    "modules":  [
+                    "booking",
+                    "cancellation"
+                ],
+    "fields":  [
+                   {
+                       "key":  "id",
+                       "label":  "Booking ID",
+                       "type":  "text",
+                       "required":  true,
+                       "identifier":  true
+                   },
+                   {
+                       "key":  "name",
+                       "label":  "Customer",
+                       "type":  "text",
+                       "required":  true
+                   },
+                   {
+                       "key":  "room",
+                       "label":  "Room",
+                       "type":  "select",
+                       "options":  [
+                                       "101",
+                                       "102",
+                                       "103"
+                                   ],
+                       "required":  true
+                   },
+                   {
+                       "key":  "start",
+                       "label":  "Check-in",
+                       "type":  "date",
+                       "required":  true
+                   },
+                   {
+                       "key":  "end",
+                       "label":  "Check-out",
+                       "type":  "date",
+                       "required":  true
+                   }
+               ],
+    "rules":  {
+                  "discount":  10,
+                  "mindays":  7,
+                  "weekend":  20,
+                  "cancel":  50,
+                  "hours":  24
+              }
+}

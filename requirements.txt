@@ -1,0 +1,2 @@
+# Builder and tests use only the Python standard library.
+# Generated Flask/Express projects declare their own runtime dependencies.

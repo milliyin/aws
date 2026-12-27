@@ -1,0 +1,41 @@
+{
+    "name":  "serverless-crud",
+    "prefix":  "labcrud",
+    "title":  "Serverless CRUD",
+    "region":  "us-east-1",
+    "backend":  "lambda",
+    "database":  "dynamodb",
+    "api":  "http",
+    "host":  "s3",
+    "resource":  "items",
+    "modules":  [
+                    "crud"
+                ],
+    "fields":  [
+                   {
+                       "key":  "id",
+                       "label":  "ID",
+                       "type":  "text",
+                       "required":  true,
+                       "identifier":  true
+                   },
+                   {
+                       "key":  "name",
+                       "label":  "Name",
+                       "type":  "text",
+                       "required":  true,
+                       "visible":  true
+                   },
+                   {
+                       "key":  "price",
+                       "label":  "Price",
+                       "type":  "number",
+                       "required":  false,
+                       "minimum":  0,
+                       "visible":  true
+                   }
+               ],
+    "rules":  {
+
+              }
+}

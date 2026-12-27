@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+output/*
+!output/.gitkeep
+build/
+*.zip
+.env
+deployment.json
+response.json
+config/exam.json

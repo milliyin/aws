@@ -1,0 +1,68 @@
+import json,subprocess,sys,tempfile,threading,time,unittest,urllib.error,urllib.request,zipfile
+from pathlib import Path
+from builder.generate import ROOT,export_project,generate
+from builder.validate import ConfigError,load,validate
+
+class CoreTests(unittest.TestCase):
+ def cfg(self): return json.loads((ROOT/"presets"/"serverless-crud.json").read_text())
+ def tearDown(self):
+  import shutil
+  for name in ("test-clean","test-booking","test-express"): shutil.rmtree(ROOT/"output"/name,ignore_errors=True);(ROOT/"output"/(name+".zip")).unlink(missing_ok=True)
+ def test_validation_and_dependencies(self):
+  for module in ("search","billing","analytics","export","files"):
+   c=self.cfg();c["modules"]=[module]
+   with self.assertRaisesRegex(ConfigError,"unsupported module "+module):validate(c)
+ def test_unsafe_name_and_lambda_memory_rejected(self):
+  c=self.cfg();c["name"]="../../bad"
+  with self.assertRaises(ConfigError):validate(c)
+  c=self.cfg();c["database"]="memory"
+  with self.assertRaisesRegex(ConfigError,"not persistent"):validate(c)
+ def test_clean_regeneration_excludes_modules(self):
+  c=json.loads((ROOT/"presets"/"guest-house.json").read_text());c["name"]="test-clean";p=generate(c)
+  self.assertIn("booking",(p/"project.json").read_text())
+  c=self.cfg();c["name"]="test-clean";p=generate(c,overwrite=True);alltext="\n".join(x.read_text(errors="ignore") for x in p.rglob("*") if x.is_file())
+  self.assertNotIn('"booking"',alltext);self.assertNotIn("/availability",alltext);self.assertNotIn("NIGHTS_TABLE",alltext)
+ def test_booking_selective_resources(self):
+  c=json.loads((ROOT/"presets"/"guest-house.json").read_text());c["name"]="test-booking";p=generate(c)
+  app=(p/"backend"/"app.py").read_text();infra=(p/"infrastructure"/"template.yml").read_text()
+  self.assertIn("transact_write_items",app);self.assertIn("/availability",app);self.assertIn("Nights:",infra);compile(app,"app.py","exec")
+  self.assertIn("AWS::ApiGateway::RestApi",infra);self.assertIn('post',infra);self.assertIn('/cancel',infra);self.assertIn("ApiUrl:",infra)
+  self.assertNotIn("AWS::ApiGatewayV2::Api",infra);self.assertNotIn('/order',infra)
+ def test_http_api_has_only_crud_routes(self):
+  c=self.cfg();c["name"]="test-clean";p=generate(c);infra=(p/"infrastructure"/"template.yml").read_text();readme=(p/"README.md").read_text()
+  self.assertIn("AWS::ApiGatewayV2::Api",infra);self.assertIn("AWS::ApiGatewayV2::Integration",infra);self.assertIn("AWS::Lambda::Permission",infra);self.assertIn("StageName: '$default'",infra);self.assertIn("ApiUrl:",infra)
+  for route in ("GET /items","POST /items","GET /items/{id}","PUT /items/{id}","DELETE /items/{id}"): self.assertIn(route,infra)
+  for absent in ("/availability","/cancel","/order","Nights:"): self.assertNotIn(absent,infra)
+  self.assertIn("API Gateway http API",readme);self.assertNotIn("creates no public API",readme)
+  app=(p/"backend"/"app.py").read_text();self.assertNotIn(":true",app);self.assertNotIn(":false",app);compile(app,"app.py","exec")
+ def test_express_is_honest_memory_runtime(self):
+  c=json.loads((ROOT/"presets"/"todo-express.json").read_text());c["name"]="test-express";p=generate(c)
+  self.assertIn('new Map()', (p/"backend"/"app.js").read_text());self.assertIn("exit 1",(p/"infrastructure"/"ec2-user-data.sh").read_text())
+ def test_standalone_zip_safe(self):
+  c=self.cfg();c["name"]="test-clean";p=generate(c);z=export_project(p)
+  with zipfile.ZipFile(z) as f:
+   names=f.namelist();self.assertIn("backend/app.py",names);self.assertNotIn("builder/generate.py",names);self.assertTrue(all(".." not in x and not x.startswith("/") for x in names))
+ def test_local_demo_contract(self):
+  c=self.cfg();c["name"]="test-clean";p=generate(c);proc=subprocess.Popen([sys.executable,"local_demo.py"],cwd=p,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+  try:
+   base="http://127.0.0.1:8080/items"
+   for _ in range(30):
+    try: urllib.request.urlopen(base,timeout=.2);break
+    except urllib.error.URLError: time.sleep(.1)
+   else: self.fail("local demo did not become ready within 3 seconds")
+   req=urllib.request.Request(base,data=b'{"id":"1","name":"A","price":2}',headers={"content-type":"application/json"},method="POST")
+   self.assertEqual(urllib.request.urlopen(req,timeout=3).status,201);self.assertEqual(len(json.load(urllib.request.urlopen(base,timeout=3))["items"]),1)
+   with self.assertRaises(urllib.error.HTTPError):urllib.request.urlopen(urllib.request.Request(base,data=b'bad',method="POST"),timeout=3)
+  finally: proc.terminate();proc.wait(timeout=3)
+ def test_plan_has_no_mutation(self):
+  c=self.cfg();c["name"]="test-clean";generate(c);r=subprocess.run([sys.executable,"-m","builder.deploy","plan","test-clean"],cwd=ROOT,capture_output=True,text=True)
+  self.assertEqual(r.returncode,0);self.assertIn("NO AWS MUTATIONS",r.stdout)
+ def test_master_packaging_excludes_archives_and_caches(self):
+  from scripts.package_master import package
+  target=ROOT.parent/"test-master-package.zip"
+  try:
+   package(target)
+   with zipfile.ZipFile(target) as archive:
+    names=archive.namelist();self.assertIn("AWS-Lab-Kit/README.md",names);self.assertFalse(any("__pycache__" in x or x.endswith(".zip") for x in names))
+  finally: target.unlink(missing_ok=True)
+if __name__=="__main__":unittest.main()
