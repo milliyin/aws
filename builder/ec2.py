@@ -181,6 +181,7 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument: {{Version: '2012-10-17', Statement: [{{Effect: Allow, Principal: {{Service: ec2.amazonaws.com}}, Action: 'sts:AssumeRole'}}]}}
+      ManagedPolicyArns: [!Sub 'arn:${{AWS::Partition}}:iam::aws:policy/AmazonSSMManagedInstanceCore']
       Policies:
       - PolicyName: ReadArtifactAndUseTable
         PolicyDocument:

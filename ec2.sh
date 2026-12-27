@@ -49,5 +49,12 @@ if [[ "$STATE_NOW" == "stopped" ]]; then aws ec2 start-instances --instance-ids 
 aws ec2 wait instance-running --instance-ids "$INSTANCE" --region "$REGION" --no-cli-pager
 aws ec2 reboot-instances --instance-ids "$INSTANCE" --region "$REGION" --no-cli-pager
 for _ in $(seq 1 40); do curl --fail --silent --show-error --connect-timeout 3 "$API/health" && { echo; echo "Website: $WEBSITE"; exit 0; }; sleep 5; done
-echo "Health check failed: $API/health. The boot updater preserves the previous release; inspect console/cloud-init logs." >&2
+echo "Health check failed: $API/health" >&2
+if aws ssm wait instance-online --instance-ids "$INSTANCE" --region "$REGION" --no-cli-pager 2>/dev/null; then
+  COMMAND=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name AWS-RunShellScript --parameters 'commands=["systemctl status labapp-update.service labapp.service --no-pager || true","journalctl -u labapp-update.service -u labapp.service -n 120 --no-pager || true"]' --region "$REGION" --query 'Command.CommandId' --output text --no-cli-pager)
+  aws ssm wait command-executed --command-id "$COMMAND" --instance-id "$INSTANCE" --region "$REGION" --no-cli-pager 2>/dev/null || true
+  aws ssm get-command-invocation --command-id "$COMMAND" --instance-id "$INSTANCE" --region "$REGION" --query '{Output:StandardOutputContent,Error:StandardErrorContent}' --output json --no-cli-pager >&2 || true
+else
+  echo "Session Manager is not online yet. Check EC2 console output and retry after the role update propagates." >&2
+fi
 exit 1
