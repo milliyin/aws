@@ -22,7 +22,12 @@ export AWS_PAGER=""
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text --no-cli-pager)
 ARN=$(aws sts get-caller-identity --query Arn --output text --no-cli-pager)
 BUCKET="aws-lab-artifacts-$ACCOUNT-$REGION"
-AZ=$(aws ec2 describe-instance-type-offerings --region "$REGION" --location-type availability-zone --filters Name=instance-type,Values=t3.micro --query 'sort_by(InstanceTypeOfferings,&Location)[0].Location' --output text --no-cli-pager)
+if aws cloudformation describe-stacks --stack-name "$STACK" --region "$REGION" --no-cli-pager >/dev/null 2>&1; then
+  SUBNET=$(aws cloudformation describe-stack-resource --stack-name "$STACK" --logical-resource-id PublicSubnet --region "$REGION" --query 'StackResourceDetail.PhysicalResourceId' --output text --no-cli-pager)
+  AZ=$(aws ec2 describe-subnets --subnet-ids "$SUBNET" --region "$REGION" --query 'Subnets[0].AvailabilityZone' --output text --no-cli-pager)
+else
+  AZ=$(aws ec2 describe-instance-type-offerings --region "$REGION" --location-type availability-zone --filters Name=instance-type,Values=t3.micro --query 'sort_by(InstanceTypeOfferings,&Location)[0].Location' --output text --no-cli-pager)
+fi
 [[ -n "$AZ" && "$AZ" != "None" ]] || { echo "No t3.micro offering is available in $REGION" >&2; exit 2; }
 echo "Identity: $ARN"; echo "Stack: $STACK"; echo "Availability Zone: $AZ"; echo "This creates billable EC2, Elastic IP, DynamoDB, S3, VPC, and IAM resources. Type CREATE-EC2 to continue:"
 read -r CONFIRM; [[ "$CONFIRM" == "CREATE-EC2" ]] || { echo "Cancelled"; exit 1; }

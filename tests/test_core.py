@@ -51,6 +51,7 @@ class CoreTests(unittest.TestCase):
   for script in ("ec2.sh","scripts/ec2-setup.sh"):
    r=subprocess.run(["bash",script,"presets/todo-express.json","--dry-run"],cwd=ROOT,capture_output=True,text=True)
    self.assertEqual(r.returncode,0,r.stderr);self.assertIn("NO AWS MUTATIONS",r.stdout);self.assertNotIn("aws s3 cp",r.stdout)
+  setup=(ROOT/"scripts"/"ec2-setup.sh").read_text();self.assertIn("describe-stack-resource",setup);self.assertIn("describe-subnets",setup)
  def test_standalone_zip_safe(self):
   c=self.cfg();c["name"]="test-clean";p=generate(c);z=export_project(p)
   with zipfile.ZipFile(z) as f:
