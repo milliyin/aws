@@ -23,9 +23,11 @@ ACCOUNT=$(aws sts get-caller-identity --query Account --output text --no-cli-pag
 ARN=$(aws sts get-caller-identity --query Arn --output text --no-cli-pager)
 BUCKET="aws-lab-artifacts-$ACCOUNT-$REGION"
 if aws cloudformation describe-stacks --stack-name "$STACK" --region "$REGION" --no-cli-pager >/dev/null 2>&1; then
+  SET_AZ=false
   SUBNET=$(aws cloudformation describe-stack-resource --stack-name "$STACK" --logical-resource-id PublicSubnet --region "$REGION" --query 'StackResourceDetail.PhysicalResourceId' --output text --no-cli-pager)
   AZ=$(aws ec2 describe-subnets --subnet-ids "$SUBNET" --region "$REGION" --query 'Subnets[0].AvailabilityZone' --output text --no-cli-pager)
 else
+  SET_AZ=true
   AZ=$(aws ec2 describe-instance-type-offerings --region "$REGION" --location-type availability-zone --filters Name=instance-type,Values=t3.micro --query 'sort_by(InstanceTypeOfferings,&Location)[0].Location' --output text --no-cli-pager)
 fi
 [[ -n "$AZ" && "$AZ" != "None" ]] || { echo "No t3.micro offering is available in $REGION" >&2; exit 2; }
@@ -41,7 +43,7 @@ aws s3api put-public-access-block --bucket "$BUCKET" --public-access-block-confi
 aws s3api put-bucket-versioning --bucket "$BUCKET" --versioning-configuration Status=Enabled --no-cli-pager
 aws s3 cp "build/$PROJECT-backend.zip" "s3://$BUCKET/$PREFIX/current.zip" --region "$REGION" --sse AES256 --no-cli-pager
 aws cloudformation validate-template --template-body "file://output/$PROJECT/infrastructure/template.yml" --region "$REGION" --no-cli-pager >/dev/null
-aws cloudformation deploy --template-file "output/$PROJECT/infrastructure/template.yml" --stack-name "$STACK" --parameter-overrides ArtifactBucket="$BUCKET" ArtifactPrefix="$PREFIX" DeploymentAz="$AZ" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --region "$REGION" --no-cli-pager
+aws cloudformation deploy --template-file "output/$PROJECT/infrastructure/template.yml" --stack-name "$STACK" --parameter-overrides ArtifactBucket="$BUCKET" ArtifactPrefix="$PREFIX" DeploymentAz="$AZ" SetDeploymentAz="$SET_AZ" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --region "$REGION" --no-cli-pager
 python3 - "$PROJECT" "$REGION" "$STACK" "$BUCKET" "$PREFIX" <<'PY'
 import json,pathlib,sys
 project,region,stack,bucket,prefix=sys.argv[1:]

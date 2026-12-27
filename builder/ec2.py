@@ -137,6 +137,9 @@ Parameters:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
   DeploymentAz: {{Type: AWS::EC2::AvailabilityZone::Name}}
+  SetDeploymentAz: {{Type: String, AllowedValues: ['true','false'], Default: 'true'}}
+Conditions:
+  UseDeploymentAz: !Equals [!Ref SetDeploymentAz, 'true']
 Resources:
   Vpc:
     Type: AWS::EC2::VPC
@@ -150,7 +153,7 @@ Resources:
     Properties:
       VpcId: !Ref Vpc
       CidrBlock: 10.42.1.0/24
-      AvailabilityZone: !Ref DeploymentAz
+      AvailabilityZone: !If [UseDeploymentAz, !Ref DeploymentAz, !Ref 'AWS::NoValue']
       MapPublicIpOnLaunch: true
   PublicRouteTable:
     Type: AWS::EC2::RouteTable
