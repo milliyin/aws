@@ -9,3 +9,4 @@ build/
 deployment.json
 response.json
 config/exam.json
+.ec2-state/

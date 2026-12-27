@@ -15,6 +15,16 @@ The script requires typing `DEPLOY` before any AWS mutation. It generates and te
 
 Run `./exam.sh config/exam.json` without `--deploy` for local preparation only.
 
+## Reusable EC2 Express path
+
+Copy/edit `presets/todo-express.json`. One time, inspect `./scripts/ec2-setup.sh <config> --dry-run`, then run it and type `CREATE-EC2`. Thereafter the complete update is:
+
+```bash
+./ec2.sh <config>
+```
+
+It regenerates, packages and uploads the fixed private `current.zip`, syncs the existing website bucket, starts if needed and reboots the instance to run its boot updater, waits for `/health`, and prints the HTTP website URL. State in `.ec2-state/` contains names only, no credentials. S3 website and EC2 API are intentionally HTTP; do not present this as production hosting.
+
 1. Run `python lab.py test`.
 2. Run `python lab.py generate presets/serverless-crud.json` (add `--overwrite` only after reviewing an existing output).
 3. Run `python lab.py plan serverless-crud`.

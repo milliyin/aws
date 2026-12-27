@@ -1,6 +1,7 @@
 import argparse,hashlib,html,json,os,py_compile,re,shutil,tempfile,zipfile
 from pathlib import Path
 from .validate import load,validate
+from .ec2 import cfn as ec2_cfn, express_app
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -89,7 +90,10 @@ def generate(config,out=None,overwrite=False):
         if cfg["backend"]=="lambda":
             write(stage/"backend"/"app.py",lambda_app(cfg)); write(stage/"infrastructure"/"template.yml",cfn(cfg)); write(stage/"backend"/"requirements.txt","boto3\n")
         elif cfg["backend"]=="flask": write(stage/"backend"/"app.py",memory_app(cfg,"flask")); write(stage/"backend"/"requirements.txt","Flask==3.1.*\n"); write(stage/"infrastructure"/"ec2-user-data.sh",ec2_script("python"))
-        else: write(stage/"backend"/"app.js",memory_app(cfg,"express")); write(stage/"backend"/"package.json",json.dumps({"scripts":{"start":"node app.js"},"dependencies":{"express":"4.21.x"}},indent=2)); write(stage/"infrastructure"/"ec2-user-data.sh",ec2_script("node"))
+        else:
+            write(stage/"backend"/"app.js",express_app(cfg))
+            write(stage/"backend"/"package.json",json.dumps({"scripts":{"start":"node app.js"},"dependencies":{"@aws-sdk/client-dynamodb":"3.x","@aws-sdk/lib-dynamodb":"3.x","cors":"2.x","express":"4.21.x"}},indent=2))
+            write(stage/"infrastructure"/"template.yml",ec2_cfn(cfg))
         write(stage/"local_demo.py",local_demo(cfg)); write(stage/"README.md",project_readme(cfg)); write(stage/"tests"/"requests.http",f"GET http://localhost:8080/{cfg['resource']}\n\nPOST http://localhost:8080/{cfg['resource']}\nContent-Type: application/json\n\n{{}}\n")
         manifest=[]
         for p in sorted(x for x in stage.rglob("*") if x.is_file()): manifest.append({"path":p.relative_to(stage).as_posix(),"sha256":hashlib.sha256(p.read_bytes()).hexdigest()})

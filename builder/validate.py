@@ -44,6 +44,8 @@ def validate(data):
         if cfg[key] not in allowed: raise ConfigError(f"unsupported {key}: {cfg[key]}")
     if cfg["backend"]!="lambda" and cfg["api"]!="rest": raise ConfigError("EC2 backends use direct REST-style HTTP; set api to rest")
     if cfg["backend"]=="lambda" and cfg["database"]=="memory": raise ConfigError("Lambda memory is not persistent; choose DynamoDB")
+    if cfg["backend"]=="express" and cfg["database"]!="dynamodb": raise ConfigError("Express uses persistent DynamoDB; choose database dynamodb")
+    if cfg["backend"]=="express" and cfg["host"]!="s3": raise ConfigError("Express EC2 workflow requires the generated S3 website; set host to s3")
     selected=cfg.get("modules",["crud"])
     if not isinstance(selected,list) or not selected: raise ConfigError("modules must be a non-empty list")
     unknown=set(selected)-set(MODULES)

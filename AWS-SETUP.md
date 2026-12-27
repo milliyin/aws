@@ -149,6 +149,10 @@ Expected when implemented: `201` create, `200` read, `400` invalid, `404` absent
 
 ### VPC and EC2
 
+For the generated Express path, use `./scripts/ec2-setup.sh <config>` once and `./ec2.sh <config>` for updates. Setup uploads the initial fixed artifact **before** CloudFormation launches the instance. The stack creates only a VPC, public subnet/route/IGW, port-8080 security group, AL2023 SSM-resolved instance, EIP, protected DynamoDB table, scoped instance profile, and separate S3 website bucket. Boot runs a persistent oneshot updater before the app service; a failed download/install/validation never switches the `current` symlink. No SSH or static credentials are configured.
+
+Cleanup is deliberately manual: first run `aws cloudformation list-stack-resources --stack-name aws-lab-ec2-<PROJECT>`. DynamoDB and website bucket have retention/deletion safeguards; disable table deletion protection and empty retained buckets only after explicit data/cost review, then delete the exact stack. Never script broad bucket or role deletion.
+
 **VPC → Create VPC → VPC only**, CIDR `10.0.0.0/16`; **Subnets → Create**, `10.0.1.0/24`; enable public IPv4 only for an approved lab. Create/attach an Internet Gateway. Add route `0.0.0.0/0` to it and associate the subnet. Security group: app port only from required clients; SSH only from `<YOUR_PUBLIC_IP>/32`, or use approved SSM—never global SSH.
 
 **EC2 → Launch instance**: approved current AMI/type, subnet, public IP if needed, SG, instance profile, and generated OS-matching user data. Ubuntu uses `apt`; Amazon Linux uses `dnf`/`yum`.

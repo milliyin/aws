@@ -37,7 +37,18 @@ class CoreTests(unittest.TestCase):
   app=(p/"backend"/"app.py").read_text();self.assertNotIn(":true",app);self.assertNotIn(":false",app);compile(app,"app.py","exec")
  def test_express_is_honest_memory_runtime(self):
   c=json.loads((ROOT/"presets"/"todo-express.json").read_text());c["name"]="test-express";p=generate(c)
-  self.assertIn('new Map()', (p/"backend"/"app.js").read_text());self.assertIn("exit 1",(p/"infrastructure"/"ec2-user-data.sh").read_text())
+  app=(p/"backend"/"app.js").read_text();infra=(p/"infrastructure"/"template.yml").read_text()
+  self.assertIn("DynamoDBDocumentClient",app);self.assertIn("ScanCommand",app);self.assertIn('app.use(cors())',app);self.assertNotIn("new Map",app)
+  for text in ("AWS::EC2::VPC","AWS::EC2::Subnet","AWS::EC2::InternetGateway","AWS::EC2::EIP","AWS::IAM::InstanceProfile","AWS::DynamoDB::Table","DeletionProtectionEnabled: true","AWS::S3::Bucket","WebsiteConfiguration","s3:GetObject","dynamodb:Scan","current.zip","labapp-update.service","Requires=labapp-update.service","node --check app.js","ln -sfn","useradd --system","User=labapp","chown -R labapp:labapp","Update failed; keeping the previous validated release","trap fallback ERR"):
+   self.assertIn(text,infra)
+  self.assertNotIn("s3:ListBucket",infra);self.assertNotIn("dynamodb:*",infra);self.assertNotIn("ec2:*",infra);self.assertNotIn("AWS_ACCESS_KEY",infra)
+ def test_express_requires_persistent_workflow(self):
+  c=json.loads((ROOT/"presets"/"todo-express.json").read_text());c["database"]="memory"
+  with self.assertRaisesRegex(ConfigError,"persistent DynamoDB"):validate(c)
+ def test_ec2_scripts_dry_run_without_aws_mutation(self):
+  for script in ("ec2.sh","scripts/ec2-setup.sh"):
+   r=subprocess.run(["bash",script,"presets/todo-express.json","--dry-run"],cwd=ROOT,capture_output=True,text=True)
+   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("NO AWS MUTATIONS",r.stdout);self.assertNotIn("aws s3 cp",r.stdout)
  def test_standalone_zip_safe(self):
   c=self.cfg();c["name"]="test-clean";p=generate(c);z=export_project(p)
   with zipfile.ZipFile(z) as f:
