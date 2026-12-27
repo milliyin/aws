@@ -22,7 +22,9 @@ export AWS_PAGER=""
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text --no-cli-pager)
 ARN=$(aws sts get-caller-identity --query Arn --output text --no-cli-pager)
 BUCKET="aws-lab-artifacts-$ACCOUNT-$REGION"
-echo "Identity: $ARN"; echo "Stack: $STACK"; echo "This creates billable EC2, Elastic IP, DynamoDB, S3, VPC, and IAM resources. Type CREATE-EC2 to continue:"
+AZ=$(aws ec2 describe-instance-type-offerings --region "$REGION" --location-type availability-zone --filters Name=instance-type,Values=t3.micro --query 'sort_by(InstanceTypeOfferings,&Location)[0].Location' --output text --no-cli-pager)
+[[ -n "$AZ" && "$AZ" != "None" ]] || { echo "No t3.micro offering is available in $REGION" >&2; exit 2; }
+echo "Identity: $ARN"; echo "Stack: $STACK"; echo "Availability Zone: $AZ"; echo "This creates billable EC2, Elastic IP, DynamoDB, S3, VPC, and IAM resources. Type CREATE-EC2 to continue:"
 read -r CONFIRM; [[ "$CONFIRM" == "CREATE-EC2" ]] || { echo "Cancelled"; exit 1; }
 python3 lab.py generate "$CONFIG" --overwrite
 mkdir -p build .ec2-state; rm -f "build/$PROJECT-backend.zip"
@@ -34,7 +36,7 @@ aws s3api put-public-access-block --bucket "$BUCKET" --public-access-block-confi
 aws s3api put-bucket-versioning --bucket "$BUCKET" --versioning-configuration Status=Enabled --no-cli-pager
 aws s3 cp "build/$PROJECT-backend.zip" "s3://$BUCKET/$PREFIX/current.zip" --region "$REGION" --sse AES256 --no-cli-pager
 aws cloudformation validate-template --template-body "file://output/$PROJECT/infrastructure/template.yml" --region "$REGION" --no-cli-pager >/dev/null
-aws cloudformation deploy --template-file "output/$PROJECT/infrastructure/template.yml" --stack-name "$STACK" --parameter-overrides ArtifactBucket="$BUCKET" ArtifactPrefix="$PREFIX" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --region "$REGION" --no-cli-pager
+aws cloudformation deploy --template-file "output/$PROJECT/infrastructure/template.yml" --stack-name "$STACK" --parameter-overrides ArtifactBucket="$BUCKET" ArtifactPrefix="$PREFIX" DeploymentAz="$AZ" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --region "$REGION" --no-cli-pager
 python3 - "$PROJECT" "$REGION" "$STACK" "$BUCKET" "$PREFIX" <<'PY'
 import json,pathlib,sys
 project,region,stack,bucket,prefix=sys.argv[1:]
