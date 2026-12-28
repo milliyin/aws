@@ -99,5 +99,7 @@ curl --fail --show-error --silent "$API_URL/$RESOURCE"
 echo
 echo "DEPLOYMENT READY"
 echo "API:      $API_URL"
-echo "Frontend: output/$PROJECT/$PROJECT-frontend.zip"
-echo "Next: Amplify > Create new app > Deploy without Git > upload that frontend ZIP."
+FRONTEND_ZIP=$(realpath "output/$PROJECT/$PROJECT-frontend.zip")
+echo "Frontend ZIP: $FRONTEND_ZIP"
+echo "Download: CloudShell Actions > Download file > paste the Frontend ZIP path above."
+echo "Then: Amplify > Create new app > Deploy without Git > upload that ZIP."

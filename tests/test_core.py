@@ -60,6 +60,10 @@ class CoreTests(unittest.TestCase):
    self.assertEqual(r.returncode,0,r.stderr);self.assertIn("./ec2.sh config/ec2-exam.json",r.stdout)
    cfg=json.loads(target.read_text());self.assertEqual(cfg["resource"],"students");self.assertEqual(cfg["fields"][1]["key"],"name")
   finally: target.unlink(missing_ok=True)
+ def test_exam_script_prints_absolute_download_path(self):
+  script=(ROOT/"exam.sh").read_text()
+  self.assertIn('realpath "output/$PROJECT/$PROJECT-frontend.zip"',script)
+  self.assertIn("CloudShell Actions > Download file",script)
  def test_standalone_zip_safe(self):
   c=self.cfg();c["name"]="test-clean";p=generate(c);z=export_project(p)
   with zipfile.ZipFile(z) as f:
