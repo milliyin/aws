@@ -52,6 +52,14 @@ class CoreTests(unittest.TestCase):
    r=subprocess.run(["bash",script,"presets/todo-express.json","--dry-run"],cwd=ROOT,capture_output=True,text=True)
    self.assertEqual(r.returncode,0,r.stderr);self.assertIn("NO AWS MUTATIONS",r.stdout);self.assertNotIn("aws s3 cp",r.stdout)
   setup=(ROOT/"scripts"/"ec2-setup.sh").read_text();self.assertIn("describe-stack-resource",setup);self.assertIn("describe-subnets",setup)
+ def test_cloudshell_wizard_without_editor(self):
+  target=ROOT/"config"/"ec2-exam.json"
+  answers="\n".join(("ec2","Student App","students","id","Student ID","y","name","Student Name","text","y","n"))+"\n"
+  try:
+   r=subprocess.run([sys.executable,"wizard.py"],cwd=ROOT,input=answers,capture_output=True,text=True,timeout=10)
+   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("./ec2.sh config/ec2-exam.json",r.stdout)
+   cfg=json.loads(target.read_text());self.assertEqual(cfg["resource"],"students");self.assertEqual(cfg["fields"][1]["key"],"name")
+  finally: target.unlink(missing_ok=True)
  def test_standalone_zip_safe(self):
   c=self.cfg();c["name"]="test-clean";p=generate(c);z=export_project(p)
   with zipfile.ZipFile(z) as f:

@@ -1,5 +1,15 @@
 # Start Here
 
+## No-editor wizard
+
+In CloudShell, create an exam configuration by answering simple prompts:
+
+```bash
+python wizard.py
+```
+
+The wizard saves `config/ec2-exam.json` or `config/lambda-exam.json` and prints the exact deployment command. No text editor is required.
+
 ## Exam shortcut
 
 Do not memorize the deployment commands. Copy a preset, edit its fields, and run one script:

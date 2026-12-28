@@ -9,4 +9,6 @@ build/
 deployment.json
 response.json
 config/exam.json
+config/ec2-exam.json
+config/lambda-exam.json
 .ec2-state/
