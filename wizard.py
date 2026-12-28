@@ -11,8 +11,11 @@ def ask(label,default=""):
     return value or default
 
 def yes(label,default=True):
-    choice=ask(label,"y" if default else "n").lower()
-    return choice in {"y","yes"}
+    while True:
+        choice=ask(label,"y" if default else "n").lower()
+        if choice in {"y","yes"}: return True
+        if choice in {"n","no"}: return False
+        print("Enter only y or n.")
 
 def field(number):
     while True:

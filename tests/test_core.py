@@ -54,10 +54,10 @@ class CoreTests(unittest.TestCase):
   setup=(ROOT/"scripts"/"ec2-setup.sh").read_text();self.assertIn("describe-stack-resource",setup);self.assertIn("describe-subnets",setup)
  def test_cloudshell_wizard_without_editor(self):
   target=ROOT/"config"/"ec2-exam.json"
-  answers="\n".join(("ec2","Student App","students","id","Student ID","y","name","Student Name","text","y","n"))+"\n"
+  answers="\n".join(("ec2","Student App","students","id","Student ID","showtime","y","name","Student Name","text","y","n"))+"\n"
   try:
    r=subprocess.run([sys.executable,"wizard.py"],cwd=ROOT,input=answers,capture_output=True,text=True,timeout=10)
-   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("./ec2.sh config/ec2-exam.json",r.stdout)
+   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("Enter only y or n.",r.stdout);self.assertIn("./ec2.sh config/ec2-exam.json",r.stdout)
    cfg=json.loads(target.read_text());self.assertEqual(cfg["resource"],"students");self.assertEqual(cfg["fields"][1]["key"],"name")
   finally: target.unlink(missing_ok=True)
  def test_exam_script_prints_absolute_download_path(self):
