@@ -42,7 +42,7 @@ import os,pathlib,time
 p=pathlib.Path("output")/os.environ["PROJECT"]/"frontend"/"config.js"
 p.write_text('window.APP={api:%s,version:%s};\n'%(repr(os.environ["API"]),repr(str(int(time.time())))),encoding="utf-8")
 PY
-aws s3 sync "output/$PROJECT/frontend/" "s3://$SITE/" --delete --region "$REGION" --no-cli-pager
+aws s3 sync "output/$PROJECT/frontend/" "s3://$SITE/" --delete --cache-control "no-cache, no-store, must-revalidate" --region "$REGION" --no-cli-pager
 STATE_NOW=$(aws ec2 describe-instances --instance-ids "$INSTANCE" --region "$REGION" --query 'Reservations[0].Instances[0].State.Name' --output text --no-cli-pager)
 if [[ "$STATE_NOW" == "stopping" ]]; then aws ec2 wait instance-stopped --instance-ids "$INSTANCE" --region "$REGION" --no-cli-pager; STATE_NOW=stopped; fi
 if [[ "$STATE_NOW" == "stopped" ]]; then aws ec2 start-instances --instance-ids "$INSTANCE" --region "$REGION" --no-cli-pager >/dev/null; fi

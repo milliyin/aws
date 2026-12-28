@@ -52,6 +52,7 @@ class CoreTests(unittest.TestCase):
    r=subprocess.run(["bash",script,"presets/todo-express.json","--dry-run"],cwd=ROOT,capture_output=True,text=True)
    self.assertEqual(r.returncode,0,r.stderr);self.assertIn("NO AWS MUTATIONS",r.stdout);self.assertNotIn("aws s3 cp",r.stdout)
   setup=(ROOT/"scripts"/"ec2-setup.sh").read_text();self.assertIn("describe-stack-resource",setup);self.assertIn("describe-subnets",setup)
+  update=(ROOT/"ec2.sh").read_text();self.assertIn('no-cache, no-store, must-revalidate',update)
  def test_cloudshell_wizard_without_editor(self):
   target=ROOT/"config"/"ec2-exam.json"
   answers="\n".join(("ec2","Student App","students","id","Student ID","showtime","y","name","Student Name","text","y","n"))+"\n"
