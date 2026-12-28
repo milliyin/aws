@@ -35,6 +35,7 @@ class CoreTests(unittest.TestCase):
   for absent in ("/availability","/cancel","/order","Nights:"): self.assertNotIn(absent,infra)
   self.assertIn("API Gateway http API",readme);self.assertNotIn("creates no public API",readme)
   app=(p/"backend"/"app.py").read_text();self.assertNotIn(":true",app);self.assertNotIn(":false",app);compile(app,"app.py","exec")
+  page=(p/"frontend"/"index.html").read_text();self.assertRegex(page,r'script\.js\?v=[0-9a-f]{12}');self.assertRegex(page,r'config\.js\?v=[0-9a-f]{12}')
  def test_express_is_honest_memory_runtime(self):
   c=json.loads((ROOT/"presets"/"todo-express.json").read_text());c["name"]="test-express";p=generate(c)
   app=(p/"backend"/"app.js").read_text();infra=(p/"infrastructure"/"template.yml").read_text()
